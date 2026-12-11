@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QURIO</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="/js/theme-boot.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=Amiri:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Fredoka:wght@500;600&display=swap">
+<link rel="stylesheet" href="/css/qurio.css">
+</head>
+<body>
+<header class="nav"><div class="in"><button class="logo" id="logo" aria-label="QURIO, back to top">QURIO</button>
+<nav aria-label="Main"><a href="#home">Home</a><a href="#shelf"><span class="lg">My </span>Bookshelf</a><a href="#ramadan">Ramadan</a><a href="#topics"><span class="lg">Explore </span>Topics</a><a href="#recent">Recent</a><a href="#profile">Settings</a></nav>
+<div class="who" id="who" hidden></div></div><div class="prog" id="prog"></div></header>
+<main>
+<section class="hero" id="home">
+  <div class="wallp" data-par="0.18"></div>
+  <button class="lampw" id="lamp" role="switch" aria-checked="false" aria-label="Lamp. Switch it off for dark mode, on for light mode." data-lit="on"></button>
+  <div class="in">
+    <h1 aria-label="QURIO" id="h1"></h1>
+    <p class="tag">Explore beyond the words.</p>
+    <p class="greet" id="greet">Where would you like to begin?</p>
+    <div class="doors"><a class="door a" href="#shelf">Write it out</a><a class="door b" href="#topics">Explore a topic</a></div>
+  </div>
+  <div class="in heroshelf" data-par="-0.05" style="width:100%"><div class="shelfrow" id="heroRow" aria-label="A few topic books"></div></div>
+</section>
+
+<section class="story-top"><div class="in"><h2 class="rv">Some things are easier to write down.</h2><p class="rv">Scroll and watch a notebook come off the shelf and open. Then pick up one of your own.</p></div></section>
+<section class="story" id="story" aria-label="A notebook coming off the shelf">
+  <div class="stage" id="stage">
+    <div class="s-shelf" id="sShelf"></div>
+    <div class="s-cap" aria-live="off">
+      <div data-c="0">Pick up a notebook.<small>Each one is yours. Its title shows on the spine.</small></div>
+      <div data-c="1">Let it out.<small>Write in your own words, as long as you like.</small></div>
+      <div data-c="2">See what the Quran says.<small>Verses that touch on the same themes, set beside your page.</small></div>
+    </div>
+    <div class="s-spine book" id="sSpine"></div>
+    <div class="s-nb" id="sNb" aria-hidden="true">
+      <div class="sn-in" id="sNbIn">
+        <div class="sn-pages">
+          <div class="sn-l"><p id="sText">I keep thinking about how things didn't go the way I planned. I'm tired, and I just want to feel like it will be okay.</p></div>
+          <div class="sn-r"><span class="tape" style="top:-8px;left:30%;transform:rotate(-3deg)"></span>
+            <div class="sn-card" id="sCard"><div class="ar" lang="ar" id="sAr">&nbsp;</div><div class="en" id="sEn">&nbsp;</div><div class="ref" id="sRef">&nbsp;</div></div></div>
+        </div>
+        <div class="sn-cover" id="sCover"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="room" id="shelf">
+  <div class="wallp" data-par="0.1"></div>
+  <div class="in">
+    <div class="roomhead rv"><div><h2>My bookshelf</h2><p class="hand">Pick up a notebook and let it out.</p></div>
+      <div class="tools"><input type="search" id="nbq" placeholder="Find a notebook" aria-label="Find a notebook"><button class="btn" id="newnb">New notebook</button></div></div>
+    <div class="case rv t"><div id="shelfHost"></div></div>
+  </div>
+</section>
+
+<section class="room ram" id="ramadan" aria-labelledby="ramh">
+  <div class="wallp" data-par="0.1"></div>
+  <div class="in">
+    <div class="roomhead rv"><div><h2 id="ramh">Ramadan</h2><p class="hand">A page for every day, from the first fast to Eid.</p></div></div>
+    <div class="ramstat rv" id="ramStat"></div>
+    <div class="case rv t"><div id="ramHost"></div></div>
+    <div class="ramlook rv" id="ramLook"></div>
+  </div>
+</section>
+
+<section class="room night" id="topics">
+  <div class="wallp" data-par="0.1"></div>
+  <div class="in">
+    <div class="roomhead rv"><div><h2>Explore topics</h2><p class="hand">Pick a book, or ask your own question.</p></div></div>
+    <form class="topform rv" id="tq"><input type="search" id="tqi" placeholder="Why is patience important?" aria-label="Search a topic"><button class="btn">Find verses</button></form>
+    <div class="case rv t"><div id="topicHost"></div></div>
+  </div>
+</section>
+<section class="tres" id="tres" style="background:var(--bg)"></section>
+
+<section class="corner" id="recent"><div class="in">
+  <h2 class="rv">Your corner</h2>
+  <div class="cgrid">
+    <div class="cardp rv l" id="recentBox"></div>
+    <div class="cardp rv r" id="profile"></div>
+  </div>
+</div></section>
+</main>
+<footer class="foot"><div class="in">Verses are for reflection, not rulings about your life. Arabic text and Saheeh International translation come from the quran-json dataset and are checked against the Quran Foundation API when it is available. Your notebooks and saved verses are kept in your QURIO account on this server and cached in this browser.</div></footer>
+
+<div class="desk" id="desk" aria-modal="true" role="dialog" aria-label="Notebook">
+  <button class="btn small deskclose" id="deskclose">Back<span class="lg"> to bookshelf</span></button>
+  <div class="nbfly" id="nbfly">
+    <div class="nb" id="nb" data-tab="write">
+      <div class="pages"><section class="pg left" id="pgL"></section><section class="pg right" id="pgR"></section></div>
+      <div class="edge"></div>
+      <div class="cover" id="cover"><div class="cvic" id="cvic"></div><span id="covertitle"></span></div>
+    </div>
+  </div>
+</div>
+<div class="dlg" id="dlg"><div class="box" id="dlgbox"></div></div>
+<div id="toastbox"></div>
+<script src="/js/qurio.js" defer></script>
+<script src="/js/ramadan.js" defer></script>
+</body>
+</html>

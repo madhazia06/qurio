@@ -1,0 +1,25 @@
+body.login{background:var(--wall)}
+.lw{position:relative;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:var(--wall);overflow:hidden}
+.lw::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 45% at 50% 0,var(--glow),transparent 70%);pointer-events:none}
+.lw .wallp{position:absolute;inset:0;background:var(--leaves);background-size:190px}
+.lcard{position:relative;z-index:2;width:min(100%,420px);background:var(--card);color:var(--ink);border-radius:22px;padding:30px 28px 24px;box-shadow:0 26px 50px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.25)}
+.lbrand{font-family:var(--disp);font-weight:700;font-size:34px;letter-spacing:.14em;color:var(--brick)}
+.ltag{font-size:26px;margin:0 0 14px;color:var(--ink2);line-height:1}
+.lcard h1{font-size:28px;margin-bottom:14px}
+.lcard form{display:grid;gap:6px}
+.lcard label{font-weight:600;font-size:14px;margin-top:8px}
+.lcard input{width:100%;font-size:16px;padding:11px 13px}
+.pw{position:relative}
+.pw input{padding-right:70px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-weight:700;font-size:13px;color:var(--forest);padding:6px 10px;border-radius:8px}
+.pw button:hover{background:rgba(47,93,80,.12)}
+.err{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:rgba(164,64,44,.16);color:#7b2a1b;font-size:14px;font-weight:600}
+:root[data-theme="dark"] .err{color:#ffb4a2}
+.lsub{margin-top:14px;font-size:17px;padding:12px 20px}
+.lsub[disabled]{opacity:.6}
+.test{margin-top:20px;padding-top:16px;border-top:1px dashed var(--rule)}
+.test p{margin:0 0 10px;font-size:13px}
+.tchips{display:flex;gap:8px;flex-wrap:wrap}
+.tchips button{border:0;border-radius:999px;padding:7px 14px;font:600 14px var(--round);background:var(--plum);color:#F6EDD8;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tchips button:hover{transform:translateY(-1px)}
+.lfoot{margin:18px 0 0;font-size:12.5px}

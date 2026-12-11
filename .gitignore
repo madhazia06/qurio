@@ -1,0 +1,6 @@
+node_modules
+.env
+data/.qaf-*.json
+data/users.json
+data/user-data/
+data/.session-secret
