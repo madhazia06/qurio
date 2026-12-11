@@ -1259,6 +1259,7 @@ var errorHandler = (err, req, res, _next) => {
 
 // src/routes/status.ts
 import { Router } from "express";
+import { z as z4 } from "zod";
 function statusRoutes(svc) {
   const r = Router();
   const started = Date.now();
@@ -1272,12 +1273,22 @@ function statusRoutes(svc) {
         probe = { ok: false, error: (err instanceof Error ? err.message : String(err)).slice(0, 300) };
       }
     }
+    let llmProbe;
+    if (req.query.probe === "llm" && svc.llm.configured) {
+      const t0 = Date.now();
+      try {
+        await svc.llm.structured({ system: 'Reply with the JSON object {"ok":true}.', user: "ping", schema: z4.object({ ok: z4.boolean() }), maxTokens: 50 });
+        llmProbe = { ok: true, ms: Date.now() - t0 };
+      } catch (err) {
+        llmProbe = { ok: false, error: (err instanceof Error ? err.message : String(err)).slice(0, 300), ms: Date.now() - t0 };
+      }
+    }
     res.json({
       ok: true,
       uptimeSec: Math.round((Date.now() - started) / 1e3),
       dataset: { verses: svc.index.verses.length, chapters: svc.index.chapters.length },
       services: {
-        llm: { configured: svc.llm.configured, model: svc.llm.configured ? svc.llm.model : null },
+        llm: { configured: svc.llm.configured, model: svc.llm.configured ? svc.llm.model : null, ...llmProbe ? { probe: llmProbe } : {} },
         quranFoundation: { configured: svc.qf.configured, env: svc.cfg.QF_ENV, ...probe ? { probe } : {} },
         qaf: { status: svc.qaf.status }
       }
@@ -1288,23 +1299,23 @@ function statusRoutes(svc) {
 
 // src/routes/quran.ts
 import { Router as Router2 } from "express";
-import { z as z6 } from "zod";
+import { z as z7 } from "zod";
 
 // src/middleware/validate.ts
-import { z as z4 } from "zod";
+import { z as z5 } from "zod";
 function parse(schema, data) {
   const r = schema.safeParse(data);
   if (r.success) return r.data;
   const issues = r.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`);
   throw new AppError(400, "INVALID_INPUT", issues.join("; "));
 }
-var consent = z4.literal(true, {
+var consent = z5.literal(true, {
   error: 'Explicit consent is required: set "consent": true to send this text to the analysis services.'
 });
-var verseKeySchema = z4.string().regex(/^(?:[1-9]|[1-9]\d|10\d|11[0-4]):[1-9]\d{0,2}$/, 'must look like "2:255"');
+var verseKeySchema = z5.string().regex(/^(?:[1-9]|[1-9]\d|10\d|11[0-4]):[1-9]\d{0,2}$/, 'must look like "2:255"');
 
 // src/services/analyze.ts
-import { z as z5 } from "zod";
+import { z as z6 } from "zod";
 
 // src/data/themes.ts
 var THEMES = {
@@ -1339,20 +1350,20 @@ function detectThemes(text2, max = 4) {
 }
 
 // src/services/analyze.ts
-var AnalysisSchema = z5.object({
-  summary: z5.string().max(220).describe("Neutral restatement of the person's situation in at most 20 words."),
-  themes: z5.array(
-    z5.object({
-      key: z5.string().describe(`A curated key if one fits (${THEME_KEYS.join(", ")}), otherwise a short lowercase label.`),
-      label: z5.string().describe('Human-readable theme name, e.g. "Patience".'),
-      confidence: z5.number().min(0).max(1)
+var AnalysisSchema = z6.object({
+  summary: z6.string().max(220).describe("Neutral restatement of the person's situation in at most 20 words."),
+  themes: z6.array(
+    z6.object({
+      key: z6.string().describe(`A curated key if one fits (${THEME_KEYS.join(", ")}), otherwise a short lowercase label.`),
+      label: z6.string().describe('Human-readable theme name, e.g. "Patience".'),
+      confidence: z6.number().min(0).max(1)
     })
   ).max(6),
-  emotions: z5.array(z5.string()).max(5),
-  verseQueries: z5.array(z5.string()).min(1).max(24).describe("14-20 lowercase English words or short phrases likely to appear literally in the Saheeh International translation of relevant verses."),
-  scholarlyQueries: z5.array(z5.string()).max(3).describe("1-3 short search queries for classical tafsir/hadith/fiqh books (English or Arabic), about the underlying theme rather than the personal details."),
-  suggestedVerses: z5.array(z5.string()).max(16).default([]).describe('Verse keys like "94:5" that you are CONFIDENT speak to this situation (comfort, reminder, guidance, a relevant story), chosen from your own knowledge of the Quran. They are verified against the text afterwards. Leave out any you are unsure of.'),
-  needsCare: z5.boolean().describe("True if the text suggests self-harm, suicide, abuse or acute crisis.")
+  emotions: z6.array(z6.string()).max(5),
+  verseQueries: z6.array(z6.string()).min(1).max(24).describe("14-20 lowercase English words or short phrases likely to appear literally in the Saheeh International translation of relevant verses."),
+  scholarlyQueries: z6.array(z6.string()).max(3).describe("1-3 short search queries for classical tafsir/hadith/fiqh books (English or Arabic), about the underlying theme rather than the personal details."),
+  suggestedVerses: z6.array(z6.string()).max(16).default([]).describe('Verse keys like "94:5" that you are CONFIDENT speak to this situation (comfort, reminder, guidance, a relevant story), chosen from your own knowledge of the Quran. They are verified against the text afterwards. Leave out any you are unsure of.'),
+  needsCare: z6.boolean().describe("True if the text suggests self-harm, suicide, abuse or acute crisis.")
 });
 var GENERIC = /* @__PURE__ */ new Set(["allah", "lord", "people", "say", "indeed", "god"]);
 var CRISIS = /\b(suicid\w*|kill (myself|me)|end (my|it all)|end my life|want to die|don'?t want to (live|be here)|hurt myself|self[- ]?harm|no reason to live)\b/i;
@@ -1407,12 +1418,12 @@ function localAnalysis(text2, crisis = CRISIS.test(text2)) {
 }
 
 // src/routes/quran.ts
-var SearchBody = z6.object({
-  query: z6.string().trim().min(2).max(500),
-  limit: z6.number().int().min(1).max(20).default(8),
-  exclude: z6.array(verseKeySchema).max(200).default([]),
+var SearchBody = z7.object({
+  query: z7.string().trim().min(2).max(500),
+  limit: z7.number().int().min(1).max(20).default(8),
+  exclude: z7.array(verseKeySchema).max(200).default([]),
   /** Use the language model to expand the query (sends the query text to the LLM). */
-  expand: z6.boolean().default(false),
+  expand: z7.boolean().default(false),
   consent: consent.optional()
 });
 function quranRoutes(svc) {
@@ -1460,7 +1471,7 @@ function quranRoutes(svc) {
     const key = parse(verseKeySchema, req.params.key);
     if (!index.has(key)) throw new AppError(404, "VERSE_NOT_FOUND", `There is no verse ${key}.`);
     if (!qf.configured) throw new NotConfiguredError("Quran Foundation API", "Tafsir requires QF_CLIENT_ID and QF_CLIENT_SECRET.");
-    const tafsirId = req.query.tafsirId ? parse(z6.coerce.number().int().positive(), req.query.tafsirId) : void 0;
+    const tafsirId = req.query.tafsirId ? parse(z7.coerce.number().int().positive(), req.query.tafsirId) : void 0;
     const t = await qf.tafsir(key, tafsirId);
     res.json({ key, source: t.sourceName ?? `Tafsir #${t.sourceId}`, sourceId: t.sourceId, text: t.text });
   });
@@ -1499,23 +1510,23 @@ function quranRoutes(svc) {
 
 // src/routes/discover.ts
 import { Router as Router3 } from "express";
-import { z as z8 } from "zod";
+import { z as z9 } from "zod";
 
 // src/services/discover.ts
-import { z as z7 } from "zod";
-var RerankSchema = z7.object({
-  picks: z7.array(
-    z7.object({
-      key: z7.string().describe('Verse key exactly as listed, e.g. "94:5".'),
-      relevance: z7.number().min(0).max(1),
-      why: z7.string().max(160).describe('At most 20 words, tentative ("Might speak to\u2026"), based only on the verse text shown.')
+import { z as z8 } from "zod";
+var RerankSchema = z8.object({
+  picks: z8.array(
+    z8.object({
+      key: z8.string().describe('Verse key exactly as listed, e.g. "94:5".'),
+      relevance: z8.number().min(0).max(1),
+      why: z8.string().max(160).describe('At most 20 words, tentative ("Might speak to\u2026"), based only on the verse text shown.')
     })
   ).max(10)
 });
-var ExplanationSchema = z7.object({
-  overview: z7.object({ text: z7.string().max(700), cites: z7.array(z7.string()).min(1) }),
-  points: z7.array(z7.object({ text: z7.string().max(520), cites: z7.array(z7.string()).min(1) })).max(6),
-  relatedTopics: z7.array(z7.string().max(40)).max(6)
+var ExplanationSchema = z8.object({
+  overview: z8.object({ text: z8.string().max(700), cites: z8.array(z8.string()).min(1) }),
+  points: z8.array(z8.object({ text: z8.string().max(520), cites: z8.array(z8.string()).min(1) })).max(6),
+  relatedTopics: z8.array(z8.string().max(40)).max(6)
 });
 var RERANK_SYSTEM = `You choose which Quran verses, from a fixed candidate list, best speak to what a person wrote.
 - Only choose keys that appear in the candidate list. Never add verses from memory.
@@ -1778,17 +1789,17 @@ function validateExplanation(raw, validIds, verseKeys, scholarlyOrTafsirIds) {
 }
 
 // src/routes/discover.ts
-var text = z8.string().trim().min(3, "Write a little more.").max(4e3);
-var AnalyzeBody = z8.object({ text, consent });
-var DiscoverBody = z8.object({
+var text = z9.string().trim().min(3, "Write a little more.").max(4e3);
+var AnalyzeBody = z9.object({ text, consent });
+var DiscoverBody = z9.object({
   text,
   consent,
-  limit: z8.number().int().min(1).max(10).default(6),
-  exclude: z8.array(verseKeySchema).max(200).default([]),
-  includeScholarly: z8.boolean().default(true),
-  includeTafsir: z8.boolean().default(true)
+  limit: z9.number().int().min(1).max(10).default(6),
+  exclude: z9.array(verseKeySchema).max(200).default([]),
+  includeScholarly: z9.boolean().default(true),
+  includeTafsir: z9.boolean().default(true)
 });
-var QafBody = z8.object({ query: z8.string().trim().min(2).max(400), limit: z8.number().int().min(1).max(10).default(5), consent });
+var QafBody = z9.object({ query: z9.string().trim().min(2).max(400), limit: z9.number().int().min(1).max(10).default(5), consent });
 function discoverRoutes(svc, limiter) {
   const r = Router3();
   r.post("/analyze", svc.sessions.require, limiter, async (req, res) => {
@@ -1820,23 +1831,23 @@ function discoverRoutes(svc, limiter) {
 
 // src/routes/auth.ts
 import express, { Router as Router4 } from "express";
-import { z as z9 } from "zod";
-var LoginBody = z9.object({
-  username: z9.string().trim().min(1).max(60),
-  password: z9.string().min(1).max(200)
+import { z as z10 } from "zod";
+var LoginBody = z10.object({
+  username: z10.string().trim().min(1).max(60),
+  password: z10.string().min(1).max(200)
 });
-var verseKey = z9.string().regex(/^(?:[1-9]|[1-9]\d|10\d|11[0-4]):[1-9]\d{0,2}$/);
-var UserDataSchema = z9.object({
-  nb: z9.array(
-    z9.looseObject({
-      id: z9.string().max(40),
-      title: z9.string().max(80),
-      entries: z9.array(z9.looseObject({ id: z9.string().max(40), text: z9.string().max(2e4) })).max(300)
+var verseKey = z10.string().regex(/^(?:[1-9]|[1-9]\d|10\d|11[0-4]):[1-9]\d{0,2}$/);
+var UserDataSchema = z10.object({
+  nb: z10.array(
+    z10.looseObject({
+      id: z10.string().max(40),
+      title: z10.string().max(80),
+      entries: z10.array(z10.looseObject({ id: z10.string().max(40), text: z10.string().max(2e4) })).max(300)
     })
   ).max(200).default([]),
-  recent: z9.array(z9.looseObject({})).max(60).default([]),
-  saved: z9.record(z9.string().max(60), z9.array(verseKey).max(1e3)).default({}),
-  consent: z9.boolean().default(false)
+  recent: z10.array(z10.looseObject({})).max(60).default([]),
+  saved: z10.record(z10.string().max(60), z10.array(verseKey).max(1e3)).default({}),
+  consent: z10.boolean().default(false)
 });
 function authRoutes(svc, loginLimiter) {
   const r = Router4();
@@ -1866,7 +1877,7 @@ function authRoutes(svc, loginLimiter) {
   });
   r.put("/me/data", sessions.require, express.json({ limit: "2mb" }), async (req, res) => {
     const u = res.locals.user;
-    const body = parse(z9.object({ data: UserDataSchema }), req.body);
+    const body = parse(z10.object({ data: UserDataSchema }), req.body);
     res.json({ updatedAt: await userData.write(u.id, body.data) });
   });
   return r;
