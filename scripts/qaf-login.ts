@@ -8,11 +8,18 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { config } from '../src/config.ts';
-import { FileOAuthProvider } from '../src/clients/qafAuth.ts';
+import pg from 'pg';
+import { FileOAuthProvider, PgOAuthProvider } from '../src/clients/qafAuth.ts';
 
 const PORT = Number(process.env.QAF_LOGIN_PORT ?? 8976);
 const redirect = `http://localhost:${PORT}/callback`;
-const provider = new FileOAuthProvider(config.QAF_TOKEN_FILE, redirect);
+// With DATABASE_URL set the sign-in is saved in the database (needed for Vercel); otherwise in a local file.
+const pool = config.DATABASE_URL ? new pg.Pool({ connectionString: config.DATABASE_URL, max: 1 }) : undefined;
+const provider = pool ? new PgOAuthProvider(pool, redirect) : new FileOAuthProvider(config.QAF_TOKEN_FILE, redirect);
+if (provider instanceof PgOAuthProvider) {
+  await provider.init();
+  console.log('Saving the Qaf sign-in in your database.');
+}
 
 const waitForCode = () =>
   new Promise<string>((resolve, reject) => {
@@ -54,3 +61,4 @@ try {
 const { tools } = await client.listTools();
 console.log('Connected. Qaf tools:', tools.map((t) => t.name).join(', '));
 await client.close();
+await pool?.end();

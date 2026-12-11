@@ -20,6 +20,11 @@ export const SCHEMA = [
   data       jsonb NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 )`,
+  `CREATE TABLE IF NOT EXISTS qurio_kv (
+  key        text PRIMARY KEY,
+  value      jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+)`,
 ];
 
 const toUser = (r: Record<string, unknown>): User => ({

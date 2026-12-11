@@ -84,6 +84,22 @@ Notes
 - `SEED_TEST_USERS=true` keeps the three demo accounts in production. They are public. Set it to `false` once real accounts exist.
 - Without `DATABASE_URL` the server uses files under `data/`, as on your own computer.
 
+### Hosts that use Docker
+
+A `Dockerfile` is included, so any host that builds a container from a GitHub repository works (Back4app Containers, SnapDeploy, Render, Fly.io and others). Set the same environment variables as above (`NODE_ENV=production`, `TRUST_PROXY=1`, `SESSION_SECRET`, `SEED_TEST_USERS`, `DATABASE_URL`, and the API keys), and set the app port to `3000` if the host asks.
+
+### Vercel
+
+`api/index.mjs` is the whole server bundled into one file, and `vercel.json` sends `/api/*` to it. The `public/` folder is served as static files.
+
+1. Import the GitHub repository in Vercel (framework preset: Other; leave the build and install settings alone).
+2. Add environment variables: `NODE_ENV=production`, `SESSION_SECRET` (long random text), `SEED_TEST_USERS=true`, `DATABASE_URL` (Neon), and the API keys. `PUBLIC_BASE_URL` and `TRUST_PROXY` are filled in automatically.
+3. After changing anything under `src/`, run `npm run build:vercel` and commit the updated `api/index.mjs`.
+
+Serverless means no files survive between requests, so `DATABASE_URL` is required here.
+
+**Qaf on Vercel:** with `DATABASE_URL` set, the Qaf sign-in is stored in the database (table `qurio_kv`) instead of a file. Sign in once from your own computer: put `DATABASE_URL=<your Neon string>` in your local `.env`, run `npm run qaf:login`, and finish the sign-in in the browser. The deployed site then reuses and refreshes that sign-in. Re-run the command if Qaf ever asks you to sign in again.
+
 ## How `/api/discover` stays grounded
 
 1. **Analyse** the text (LLM, or local theme fallback). Journal text is wrapped as untrusted data.

@@ -74,6 +74,9 @@ export function buildConfig(env: NodeJS.ProcessEnv = process.env) {
   const clean = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== ''));
   // Render tells the app its own public address; use it unless PUBLIC_BASE_URL was set by hand.
   if (!clean.PUBLIC_BASE_URL && clean.RENDER_EXTERNAL_URL) clean.PUBLIC_BASE_URL = clean.RENDER_EXTERNAL_URL;
+  // Vercel: its public address, and one proxy hop in front of the app.
+  if (!clean.PUBLIC_BASE_URL && clean.VERCEL_PROJECT_PRODUCTION_URL) clean.PUBLIC_BASE_URL = `https://${clean.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (clean.VERCEL && !clean.TRUST_PROXY) clean.TRUST_PROXY = '1';
   const e = EnvSchema.parse(clean);
   return {
     ...e,

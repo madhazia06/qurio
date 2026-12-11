@@ -6,6 +6,7 @@ import { log } from './lib/log.ts';
 const services = createServices();
 await services.users.init?.();
 if (config.seedTestUsers) await services.users.seedTestUsers();
+await services.qaf.init?.();
 const app = createApp(services);
 
 const server = app.listen(config.PORT, () => {

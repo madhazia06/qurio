@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { join, sep } from 'node:path';
+import { ROOT } from './lib/paths.ts';
 import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -12,8 +13,8 @@ import { authRoutes } from './routes/auth.ts';
 import { AppError } from './lib/errors.ts';
 import { log } from './lib/log.ts';
 
-const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
-const DATASET = fileURLToPath(new URL('../data/quran.json', import.meta.url));
+const PUBLIC_DIR = join(ROOT, 'public') + sep;
+const DATASET = join(ROOT, 'data', 'quran.json');
 
 export function createApp(services: Services = createServices()) {
   const { cfg } = services;

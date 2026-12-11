@@ -1,0 +1,9 @@
+node_modules
+.git
+.env
+test
+data/users.json
+data/user-data
+data/.session-secret
+data/.qaf-*.json
+*.log

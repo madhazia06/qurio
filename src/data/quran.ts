@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { ROOT } from '../lib/paths.ts';
 
 export interface Chapter {
   number: number;
@@ -113,7 +114,7 @@ export class QuranIndex {
     this.#avgLen = total / this.verses.length;
   }
 
-  static fromFile(path = fileURLToPath(new URL('../../data/quran.json', import.meta.url))): QuranIndex {
+  static fromFile(path = join(ROOT, 'data', 'quran.json')): QuranIndex {
     return new QuranIndex(JSON.parse(readFileSync(path, 'utf8')) as RawDataset);
   }
 

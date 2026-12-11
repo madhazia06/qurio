@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import request from 'supertest';
 import { PgUserDataStore, PgUserStore, type Db } from '../src/auth/pgStores.ts';
-import { makeApp, signedIn } from './helpers.ts';
+import { makeApp, signedIn, testConfig } from './helpers.ts';
+import { PgOAuthProvider } from '../src/clients/qafAuth.ts';
+import { QafClient } from '../src/clients/qaf.ts';
 
 // PGlite is a real PostgreSQL running in-process, so these tests use the same SQL as production.
 async function freshDb() {
@@ -58,5 +60,30 @@ describe('PostgreSQL stores', () => {
     await agent.put('/api/me/data').send({ data: { nb: [], recent: [], saved: {}, consent: true } }).expect(200);
     expect((await agent.get('/api/me/data').expect(200)).body.data.consent).toBe(true);
     await request(app).get('/api/me/data').expect(401);
+  });
+});
+
+describe('Qaf sign-in kept in PostgreSQL', () => {
+  it('saves and returns tokens, and the client knows whether a sign-in exists', async () => {
+    const { db } = await freshDb();
+    const provider = new PgOAuthProvider(db, 'http://localhost:8976/callback');
+    const cfg = testConfig({ QAF_TOKEN_FILE: '/tmp/definitely-missing-qaf.json' });
+
+    const before = new QafClient(cfg, { provider });
+    expect(before.status).toBe('unavailable'); // not known until the database has been asked
+    await before.init();
+    expect(before.status).toBe('unauthenticated');
+    await expect(before.search('patience')).rejects.toThrow(/qaf:login/);
+
+    await provider.saveClientInformation({ client_id: 'abc', redirect_uris: ['http://localhost:8976/callback'] } as never);
+    await provider.saveTokens({ access_token: 'tok', refresh_token: 'ref', token_type: 'Bearer' });
+    expect((await provider.tokens())?.access_token).toBe('tok');
+    expect((await provider.clientInformation())?.client_id).toBe('abc');
+    expect(await provider.hasTokens()).toBe(true);
+
+    // A fresh instance (another serverless invocation) sees the same sign-in.
+    const after = new QafClient(cfg, { provider: new PgOAuthProvider(db, 'http://localhost:8976/callback') });
+    await after.init();
+    expect(after.status).toBe('unavailable');
   });
 });

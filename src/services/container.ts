@@ -2,16 +2,16 @@ import { config as defaultConfig, type Config } from '../config.ts';
 import { getQuranIndex, type QuranIndex } from '../data/quran.ts';
 import { QuranFoundationClient } from '../clients/quranFoundation.ts';
 import { QafClient } from '../clients/qaf.ts';
+import { PgOAuthProvider } from '../clients/qafAuth.ts';
 import { AnthropicLlm, type Llm } from './llm.ts';
 import { OpenAiCompatLlm } from './llmOpenAi.ts';
 import { isAbsolute, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ROOT } from '../lib/paths.ts';
 import { UserDataStore, UserStore, type UserDataRepo, type UserRepo } from '../auth/stores.ts';
 import { PgUserDataStore, PgUserStore } from '../auth/pgStores.ts';
 import pg from 'pg';
 import { Sessions, loadSessionSecret } from '../auth/sessions.ts';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const fromRoot = (p: string) => (isAbsolute(p) ? p : join(ROOT, p));
 
 export interface Services {
@@ -30,8 +30,9 @@ export function createServices(overrides: Partial<Services> = {}): Services {
   // With DATABASE_URL set, accounts and journals live in PostgreSQL; otherwise in files under data/.
   let users = overrides.users;
   let userData = overrides.userData;
+  let pool: pg.Pool | undefined;
   if (!users && cfg.DATABASE_URL) {
-    const pool = new pg.Pool({ connectionString: cfg.DATABASE_URL, max: 4, idleTimeoutMillis: 20_000, connectionTimeoutMillis: 15_000 });
+    pool = new pg.Pool({ connectionString: cfg.DATABASE_URL, max: 4, idleTimeoutMillis: 20_000, connectionTimeoutMillis: 15_000 });
     pool.on('error', () => {}); // an idle connection dropped by the host is replaced on the next query
     users = new PgUserStore(pool);
     userData ??= new PgUserDataStore(pool);
@@ -45,7 +46,9 @@ export function createServices(overrides: Partial<Services> = {}): Services {
     cfg,
     index: overrides.index ?? getQuranIndex(),
     qf: overrides.qf ?? new QuranFoundationClient(cfg),
-    qaf: overrides.qaf ?? new QafClient(cfg),
+    qaf:
+      overrides.qaf ??
+      new QafClient(cfg, pool ? { provider: new PgOAuthProvider(pool, `http://localhost:${process.env.QAF_LOGIN_PORT ?? 8976}/callback`) } : {}),
     llm: overrides.llm ?? (cfg.llmProvider === 'openai-compatible' ? new OpenAiCompatLlm(cfg) : new AnthropicLlm(cfg)),
   };
 }

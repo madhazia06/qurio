@@ -5,7 +5,9 @@ import type { Config } from '../config.ts';
 import { NotConfiguredError, UpstreamError } from '../lib/errors.ts';
 import { TTLCache } from '../lib/cache.ts';
 import { log } from '../lib/log.ts';
-import { FileOAuthProvider } from './qafAuth.ts';
+import { FileOAuthProvider, type PgOAuthProvider } from './qafAuth.ts';
+
+type QafProvider = FileOAuthProvider | PgOAuthProvider;
 
 export interface QafPassage {
   id: string;
@@ -93,7 +95,8 @@ export function normalizePassages(result: unknown, max: number): QafPassage[] {
  */
 export class QafClient {
   readonly #cfg: Config;
-  readonly #provider: FileOAuthProvider;
+  readonly #provider: QafProvider;
+  readonly #custom: boolean;
   readonly #connect: () => Promise<McpLike>;
   readonly #cache = new TTLCache<QafPassage[]>({ max: 300, ttlMs: 30 * 60 * 1000 });
   #conn: McpLike | undefined;
@@ -101,11 +104,23 @@ export class QafClient {
   #status: QafStatus;
   #retryAt = 0;
 
-  constructor(cfg: Config, opts: { connect?: () => Promise<McpLike>; provider?: FileOAuthProvider } = {}) {
+  constructor(cfg: Config, opts: { connect?: () => Promise<McpLike>; provider?: QafProvider } = {}) {
     this.#cfg = cfg;
     this.#provider = opts.provider ?? new FileOAuthProvider(cfg.QAF_TOKEN_FILE, `http://localhost:${process.env.QAF_LOGIN_PORT ?? 8976}/callback`);
+    this.#custom = Boolean(opts.connect);
     this.#connect = opts.connect ?? (() => this.#defaultConnect());
-    this.#status = !cfg.QAF_ENABLED ? 'disabled' : cfg.QAF_ACCESS_TOKEN || this.#provider.hasTokens || opts.connect ? 'unavailable' : 'unauthenticated';
+    this.#status = !cfg.QAF_ENABLED ? 'disabled' : cfg.QAF_ACCESS_TOKEN || opts.connect || typeof this.#provider.hasTokens === 'function' || this.#provider.hasTokens ? 'unavailable' : 'unauthenticated';
+  }
+
+  /** Settles whether a sign-in is stored (it may live in the database), so status is accurate at start-up. */
+  async init(): Promise<void> {
+    if (this.#status === 'unavailable' && !(await this.#hasSignIn())) this.#status = 'unauthenticated';
+  }
+
+  async #hasSignIn(): Promise<boolean> {
+    if (this.#custom || this.#cfg.QAF_ACCESS_TOKEN) return true;
+    const h = this.#provider.hasTokens;
+    return typeof h === 'function' ? await h.call(this.#provider) : h;
   }
 
   get status(): QafStatus {
@@ -133,6 +148,10 @@ export class QafClient {
       throw new NotConfiguredError('Qaf', 'Run `npm run qaf:login` once to sign in with your Qaf account.');
     }
     if (this.#conn && this.#searchTool) return this.#conn;
+    if (!(await this.#hasSignIn())) {
+      this.#status = 'unauthenticated';
+      throw new NotConfiguredError('Qaf', 'Run `npm run qaf:login` once to sign in with your Qaf account.');
+    }
     if (Date.now() < this.#retryAt) throw new UpstreamError('qaf', 'temporarily unavailable (backing off)');
 
     try {
